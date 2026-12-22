@@ -1,0 +1,46 @@
+12:32:59 pm [vite] ws proxy error:
+Error: read ECONNRESET
+    at TCP.onStreamRead (node:internal/stream_base_commons:216:20)
+12:32:59 pm [vite] ws proxy error:
+Error: read ECONNRESET
+    at TCP.onStreamRead (node:internal/stream_base_commons:216:20)
+12:32:59 pm [vite] ws proxy error:
+Error: read ECONNRESET
+    at TCP.onStreamRead (node:internal/stream_base_commons:216:20)
+12:33:02 pm [vite] ws proxy error:
+Error: connect ECONNREFUSED 127.0.0.1:8000
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1637:16)
+12:33:02 pm [vite] ws proxy error:
+Error: connect ECONNREFUSED 127.0.0.1:8000
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1637:16)
+12:33:02 pm [vite] ws proxy error:
+Error: connect ECONNREFUSED 127.0.0.1:8000
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1637:16)
+12:33:28 pm [vite] ws proxy socket error:
+Error: read ECONNRESET
+    at TCP.onStreamRead (node:internal/stream_base_commons:216:20)
+12:33:28 pm [vite] ws proxy socket error:
+Error: read ECONNRESET
+    at TCP.onStreamRead (node:internal/stream_base_commons:216:20)
+12:41:40 pm [vite] Internal server error: Failed to resolve import "./CityScene" from "src/main.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: C:/Users/aksha/OneDrive/Desktop/SignalX/frontend/src/main.jsx:6:22
+  21 |  import { ResponsiveContainer, AreaChart, Area, CartesianGrid, XAxis, YAxis, Tooltip, BarChart, Bar, Legend } from "recharts";
+  22 |  import "./style.css";
+  23 |  import CityScene from "./CityScene";
+     |                         ^
+  24 |  const directions = ["N", "S", "E", "W"];
+  25 |  const names = { N: "North", S: "South", E: "East", W: "West" };
+      at TransformPluginContext._formatLog (file:///C:/Users/aksha/OneDrive/Desktop/SignalX/frontend/node_modules/vite/dist/node/chunks/dep-Cohbwjf9.js:42852:41)
+      at TransformPluginContext.error (file:///C:/Users/aksha/OneDrive/Desktop/SignalX/frontend/node_modules/vite/dist/node/chunks/dep-Cohbwjf9.js:42849:16)
+      at normalizeUrl (file:///C:/Users/aksha/OneDrive/Desktop/SignalX/frontend/node_modules/vite/dist/node/chunks/dep-Cohbwjf9.js:40826:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+      at async file:///C:/Users/aksha/OneDrive/Desktop/SignalX/frontend/node_modules/vite/dist/node/chunks/dep-Cohbwjf9.js:40945:37
+      at async Promise.all (index 8)
+      at async TransformPluginContext.transform (file:///C:/Users/aksha/OneDrive/Desktop/SignalX/frontend/node_modules/vite/dist/node/chunks/dep-Cohbwjf9.js:40872:7)
+      at async EnvironmentPluginContainer.transform (file:///C:/Users/aksha/OneDrive/Desktop/SignalX/frontend/node_modules/vite/dist/node/chunks/dep-Cohbwjf9.js:42647:18)
+      at async loadAndTransform (file:///C:/Users/aksha/OneDrive/Desktop/SignalX/frontend/node_modules/vite/dist/node/chunks/dep-Cohbwjf9.js:36059:27)
+      at async viteTransformMiddleware (file:///C:/Users/aksha/OneDrive/Desktop/SignalX/frontend/node_modules/vite/dist/node/chunks/dep-Cohbwjf9.js:37556:24)
+1:50:44 pm [vite] ws proxy socket error:
+Error: read ECONNRESET
+    at TCP.onStreamRead (node:internal/stream_base_commons:216:20)

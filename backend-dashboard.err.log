@@ -1,0 +1,54 @@
+INFO:     Started server process [9348]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:63018 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:63020 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:55713 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:64771 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:63209 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:57664 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:59024 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:63924 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:51293 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:52259 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:57818 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:61865 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:59201 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:62274 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:65343 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:64276 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:53169 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:52349 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:49993 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:61460 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:61155 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:61624 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:56882 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:59638 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:56432 - "WebSocket /ws" [accepted]
+INFO:     connection open

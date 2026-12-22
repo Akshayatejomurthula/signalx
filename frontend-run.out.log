@@ -1,0 +1,120 @@
+
+  VITE v6.4.6  ready in 1556 ms
+
+  ➜  Local:   http://localhost:5173/
+  ➜  press h + enter to show help
+5:07:19 pm [vite] (client) hmr update /src/main.jsx, /src/style.css
+5:07:19 pm [vite] (client) hmr update /src/CityScene.jsx, /src/style.css
+5:07:20 pm [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+5:07:20 pm [vite] (client) hmr update /src/style.css
+5:07:53 pm [vite] (client) hmr update /src/CityScene.jsx, /src/style.css
+5:09:10 pm [vite] (client) hmr update /src/CityScene.jsx, /src/style.css
+5:09:11 pm [vite] (client) hmr update /src/style.css
+5:09:34 pm [vite] (client) hmr update /src/CityScene.jsx, /src/style.css
+5:36:00 pm [vite] (client) hmr update /src/main.jsx, /src/style.css
+5:37:04 pm [vite] (client) page reload src/GeographicMap.jsx
+5:37:07 pm [vite] (client) ✨ new dependencies optimized: maplibre-gl
+5:37:07 pm [vite] (client) ✨ optimized dependencies changed. reloading
+5:37:34 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+5:37:55 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+5:38:17 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+5:40:33 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+5:40:49 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+5:45:20 pm [vite] (client) hmr update /src/main.jsx, /src/style.css
+5:45:20 pm [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+5:45:20 pm [vite] (client) hmr update /src/style.css
+5:45:20 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+5:45:27 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+5:46:22 pm [vite] (client) hmr update /src/main.jsx, /src/style.css
+5:46:22 pm [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+5:46:22 pm [vite] (client) hmr update /src/style.css
+5:47:17 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+5:47:18 pm [vite] (client) hmr update /src/style.css
+5:58:31 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+5:58:55 pm [vite] (client) hmr update /src/main.jsx, /src/style.css
+5:59:32 pm [vite] (client) hmr update /src/main.jsx, /src/style.css
+5:59:33 pm [vite] (client) ✨ new dependencies optimized: three
+5:59:33 pm [vite] (client) ✨ optimized dependencies changed. reloading
+5:59:35 pm [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+5:59:35 pm [vite] (client) hmr update /src/style.css
+5:59:54 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+6:17:07 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+6:17:40 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+6:18:37 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+6:19:13 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+6:19:14 pm [vite] (client) ✨ new dependencies optimized: three/addons/geometries/RoundedBoxGeometry.js
+6:19:14 pm [vite] (client) ✨ optimized dependencies changed. reloading
+6:20:08 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+6:20:25 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+6:20:25 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+6:34:39 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+6:34:58 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+6:35:16 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+6:45:03 pm [vite] (client) hmr update /src/main.jsx, /src/style.css
+6:45:03 pm [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+6:45:03 pm [vite] (client) hmr update /src/style.css
+6:45:24 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+6:45:49 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+6:45:59 pm [vite] (client) hmr update /src/style.css
+6:47:18 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+6:51:23 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+6:52:40 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+6:59:26 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+6:59:38 pm [vite] (client) hmr update /src/main.jsx, /src/style.css
+6:59:38 pm [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+6:59:38 pm [vite] (client) hmr update /src/style.css
+7:02:00 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+7:06:18 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+7:08:00 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+7:27:54 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+7:27:54 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+7:30:00 pm [vite] (client) hmr update /src/main.jsx, /src/style.css
+7:30:00 pm [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+7:30:00 pm [vite] (client) hmr update /src/style.css
+7:31:09 pm [vite] (client) hmr update /src/main.jsx, /src/style.css
+7:31:09 pm [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+7:31:09 pm [vite] (client) hmr update /src/style.css
+7:31:09 pm [vite] (client) hmr update /src/style.css
+7:40:34 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+7:40:34 pm [vite] vite.config.js changed, restarting server...
+7:40:34 pm [vite] (client) Re-optimizing dependencies because vite config has changed
+7:40:34 pm [vite] server restarted.
+7:43:44 pm [vite] (client) hmr update /src/CityScene.jsx, /src/style.css
+7:43:44 pm [vite] (client) hmr update /src/style.css
+7:43:52 pm [vite] (client) hmr update /src/CityScene.jsx, /src/style.css
+7:46:36 pm [vite] (client) hmr update /src/main.jsx, /src/style.css
+7:46:36 pm [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+7:46:36 pm [vite] (client) hmr update /src/style.css
+7:50:09 pm [vite] (client) hmr update /src/style.css
+7:55:04 pm [vite] (client) hmr update /src/style.css
+8:17:16 pm [vite] (client) hmr update /src/CityScene.jsx, /src/style.css
+8:18:49 pm [vite] (client) hmr update /src/main.jsx, /src/style.css
+8:18:50 pm [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+8:18:50 pm [vite] (client) hmr update /src/style.css
+8:19:03 pm [vite] (client) hmr update /src/style.css
+8:31:17 pm [vite] (client) hmr update /src/UrbanScene.jsx, /src/style.css
+8:31:42 pm [vite] (client) hmr update /src/UrbanScene.jsx, /src/style.css
+8:31:54 pm [vite] (client) hmr update /src/UrbanScene.jsx, /src/style.css
+8:31:55 pm [vite] (client) ✨ new dependencies optimized: three/addons/utils/BufferGeometryUtils.js
+8:31:55 pm [vite] (client) ✨ optimized dependencies changed. reloading
+8:32:15 pm [vite] (client) hmr update /src/UrbanScene.jsx, /src/style.css
+8:37:28 pm [vite] (client) hmr update /src/main.jsx, /src/style.css
+8:37:28 pm [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+8:37:28 pm [vite] (client) hmr update /src/style.css
+8:37:58 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+8:38:13 pm [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+12:24:10 am [vite] (client) hmr update /src/main.jsx, /src/style.css
+12:24:14 am [vite] (client) ✨ new dependencies optimized: leaflet
+12:24:14 am [vite] (client) ✨ optimized dependencies changed. reloading
+12:24:14 am [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+12:24:14 am [vite] (client) hmr update /src/style.css
+12:24:14 am [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+12:24:14 am [vite] (client) hmr update /src/style.css
+12:24:20 am [vite] (client) hmr update /src/style.css
+12:28:22 am [vite] (client) hmr update /src/CityMapLeaflet.jsx, /src/style.css
+12:28:51 am [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+12:37:58 am [vite] vite.config.js changed, restarting server...
+12:37:59 am [vite] server restarted.
+12:46:14 am [vite] (client) hmr update /src/CityMapLeaflet.jsx, /src/style.css
+12:50:34 am [vite] (client) hmr update /src/CityMapLeaflet.jsx, /src/style.css
+12:50:35 am [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css

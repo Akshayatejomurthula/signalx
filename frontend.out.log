@@ -1,0 +1,36 @@
+
+  VITE v6.4.6  ready in 641 ms
+
+  ➜  Local:   http://localhost:5173/
+  ➜  press h + enter to show help
+12:26:16 pm [vite] (client) hmr update /src/main.jsx, /src/style.css
+12:26:16 pm [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+12:26:16 pm [vite] (client) hmr update /src/style.css
+12:26:38 pm [vite] (client) hmr update /src/main.jsx, /src/style.css
+12:26:38 pm [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+12:26:38 pm [vite] (client) hmr update /src/style.css
+12:27:22 pm [vite] (client) hmr update /src/main.jsx, /src/style.css
+12:27:23 pm [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+12:27:23 pm [vite] (client) hmr update /src/style.css
+12:27:48 pm [vite] (client) hmr update /src/style.css
+12:29:58 pm [vite] (client) hmr update /src/main.jsx, /src/style.css
+12:30:22 pm [vite] (client) hmr update /src/main.jsx, /src/style.css
+12:37:10 pm [vite] (client) hmr update /src/main.jsx, /src/style.css
+12:37:10 pm [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+12:37:10 pm [vite] (client) hmr update /src/style.css
+12:37:46 pm [vite] (client) hmr update /src/main.jsx, /src/style.css
+12:37:46 pm [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+12:37:46 pm [vite] (client) hmr update /src/style.css
+12:37:47 pm [vite] (client) hmr update /src/style.css
+12:39:17 pm [vite] (client) hmr update /src/style.css
+12:41:40 pm [vite] (client) hmr update /src/main.jsx, /src/style.css
+12:43:11 pm [vite] (client) page reload src/CityScene.jsx
+12:44:10 pm [vite] (client) hmr update /src/CityScene.jsx, /src/style.css
+12:44:18 pm [vite] (client) hmr update /src/main.jsx, /src/style.css
+12:44:19 pm [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+12:44:19 pm [vite] (client) hmr update /src/style.css
+12:44:28 pm [vite] (client) hmr update /src/CityScene.jsx, /src/style.css
+12:46:06 pm [vite] (client) hmr update /src/main.jsx, /src/style.css
+12:46:06 pm [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+12:46:06 pm [vite] (client) hmr update /src/style.css
+12:46:39 pm [vite] (client) hmr update /src/CityScene.jsx, /src/style.css

@@ -1,0 +1,16 @@
+INFO:     Started server process [14936]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:59449 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:50112 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:60766 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:63024 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:59054 - "WebSocket /ws" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:64603 - "WebSocket /ws" [accepted]
+INFO:     connection open
