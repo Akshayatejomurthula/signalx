@@ -1,9 +1,10 @@
 import asyncio
 import json
 import logging
+import os
 from contextlib import asynccontextmanager, suppress
 from typing import Literal
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
@@ -13,6 +14,7 @@ from .regional_mobility import segment_geojson
 from .recording import Recorder
 from .reporting import pdf_report
 from .sumo_service import SumoPair
+from .traffic_history import TrafficHistory, new_session_id
 
 simulation = PairedSimulation()
 clients: set[WebSocket] = set()
@@ -21,6 +23,9 @@ broadcast_lock = asyncio.Lock()
 logger = logging.getLogger('smartflow')
 sumo = SumoPair()
 sumo_lock = asyncio.Lock()
+traffic_history = TrafficHistory()
+history_session_id = new_session_id()
+history_queue: asyncio.Queue[tuple[dict, str]] = asyncio.Queue(maxsize=4)
 
 
 async def broadcast():
@@ -43,6 +48,11 @@ async def run_clock():
         if not simulation.paused:
             try:
                 simulation.tick()
+                if simulation.time % traffic_history.interval == 0:
+                    try:
+                        history_queue.put_nowait((simulation.snapshot(), history_session_id))
+                    except asyncio.QueueFull:
+                        logger.warning("History collector is behind. Skipping a traffic snapshot.")
                 async with sumo_lock:
                     if sumo.running:
                         try:
@@ -60,21 +70,39 @@ async def run_clock():
                 await broadcast()
 
 
+async def collect_history():
+    while True:
+        snapshot, session_id = await history_queue.get()
+        try:
+            await asyncio.to_thread(traffic_history.record_snapshot, snapshot, session_id)
+        except Exception:
+            logger.exception("Could not persist simulated traffic history")
+        finally:
+            history_queue.task_done()
+
+
 @asynccontextmanager
 async def lifespan(app):
     task = asyncio.create_task(run_clock())
+    history_task = asyncio.create_task(collect_history())
     yield
     task.cancel()
+    history_task.cancel()
     async with sumo_lock:
         await asyncio.to_thread(sumo.close)
     recorder.stop()
     with suppress(asyncio.CancelledError):
         await task
+    with suppress(asyncio.CancelledError):
+        await history_task
 
 
 app = FastAPI(title="SmartFlow AI", lifespan=lifespan)
 app.include_router(map_router)
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+cors_origins = [origin.strip() for origin in os.getenv(
+    "SIGNALX_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+).split(",") if origin.strip()]
+app.add_middleware(CORSMiddleware, allow_origins=cors_origins,
                    allow_methods=["GET", "POST"], allow_headers=["*"])
 
 
@@ -89,6 +117,70 @@ class Control(BaseModel):
 @app.get("/api/state")
 async def state():
     return simulation.snapshot()
+
+
+def history_report(start, end, junction_id, session_id):
+    try:
+        return traffic_history.report(start, end, junction_id, session_id)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.get("/api/history/summary")
+def history_summary(start: str | None = None, end: str | None = None,
+                    junction_id: int | None = Query(default=None, ge=0, le=1),
+                    session_id: str | None = Query(default=None, min_length=1, max_length=64)):
+    result = history_report(start, end, junction_id, session_id)
+    return {"summary": result["summary"], "last_updated": result["last_updated"],
+            "interval_seconds": traffic_history.interval}
+
+
+@app.get("/api/history/daily")
+def history_daily(start: str | None = None, end: str | None = None,
+                  junction_id: int | None = Query(default=None, ge=0, le=1),
+                  session_id: str | None = Query(default=None, min_length=1, max_length=64)):
+    result = history_report(start, end, junction_id, session_id)
+    return {"daily": result["daily"], "last_updated": result["last_updated"]}
+
+
+@app.get("/api/history/hourly")
+def history_hourly(start: str | None = None, end: str | None = None,
+                   junction_id: int | None = Query(default=None, ge=0, le=1),
+                   session_id: str | None = Query(default=None, min_length=1, max_length=64)):
+    result = history_report(start, end, junction_id, session_id)
+    return {"hourly": result["hourly"], "last_updated": result["last_updated"]}
+
+
+@app.get("/api/history/junctions")
+def history_junctions(start: str | None = None, end: str | None = None,
+                      session_id: str | None = None):
+    result = history_report(start, end, None, session_id)
+    return {"junctions": result["junctions"]}
+
+
+@app.get("/api/history/records")
+def history_records(start: str | None = None, end: str | None = None,
+                    junction_id: int | None = Query(default=None, ge=0, le=1),
+                    session_id: str | None = Query(default=None, min_length=1, max_length=64),
+                    limit: int = Query(default=500, ge=1, le=5000)):
+    result = history_report(start, end, junction_id, session_id)
+    return {"records": result["records"][-limit:], "last_updated": result["last_updated"]}
+
+
+@app.get("/api/history/sessions")
+def history_sessions(start: str | None = None, end: str | None = None):
+    try:
+        lower, upper = traffic_history._bounds(start, end)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    with traffic_history.connect() as db:
+        sessions = db.execute(
+            """SELECT session_id, MIN(timestamp_utc) AS started_at, MAX(timestamp_utc) AS last_seen,
+                      COUNT(*) AS records
+               FROM traffic_history WHERE timestamp_utc >= ? AND timestamp_utc <= ?
+               GROUP BY session_id ORDER BY last_seen DESC""", (lower, upper)
+        ).fetchall()
+    return {"sessions": [dict(row) for row in sessions]}
 
 
 @app.get('/api/city/corridors')
@@ -124,13 +216,15 @@ async def sumo_network():
 
 @app.post("/api/control")
 async def control(command: Control):
-    global simulation
+    global simulation, history_session_id
     if command.action == "reset":
         recorder.stop()
         simulation = PairedSimulation(seed=int(command.value), volume=simulation.volume, scenario=simulation.scenario, settings=simulation.settings)
+        history_session_id = new_session_id()
     elif command.action == "scenario":
         recorder.stop()
         simulation = PairedSimulation(seed=int(command.value), volume=simulation.volume, scenario=command.scenario, settings=simulation.settings)
+        history_session_id = new_session_id()
         simulation.mark_intervention('Scenario: '+command.scenario)
     elif command.action == 'apply_scenario':
         simulation.apply_scenario(command.scenario)
@@ -205,12 +299,13 @@ class SettingsInput(BaseModel):
 
 @app.post('/api/settings')
 async def configure(value: SettingsInput):
-    global simulation
+    global simulation, history_session_id
     settings = Settings(**value.model_dump())
     try: settings.validate()
     except ValueError as exc: raise HTTPException(422, str(exc)) from exc
     recorder.stop()
     simulation = PairedSimulation(simulation.seed, simulation.volume, simulation.scenario, settings)
+    history_session_id = new_session_id()
     await broadcast()
     return simulation.snapshot()
 

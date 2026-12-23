@@ -104,10 +104,95 @@ The forecast extrapolates recent arrival trends and estimated service capacity o
 
 Wait is the mean queue delay of served intersection passages. Passages can count a corridor vehicle twice. Network exits count completed trips. Average queue is the time average of the network queue; maximum queue is the highest observed network total. Queue reduction compares adaptive and fixed average queues. Negative results are possible. CSV records include sampled metrics, traffic conditions, allocations and per-metric comparisons. Both modes always share the same elapsed simulation duration.
 
+## Traffic history
+
+The **Traffic History** navigation item displays observations from the adaptive
+side of the paired synthetic simulation. It is labeled as simulated traffic
+and does not represent live or surveyed Visakhapatnam data. Snapshots are
+collected every 60 simulation seconds by default. Set
+`SIGNALX_HISTORY_INTERVAL_SECONDS` before starting the backend to change the
+interval. Paused simulations do not create repeated samples.
+
+The backend writes UTC timestamped, per-junction snapshots to
+`datasets/signalx-history.sqlite3` using Python's built-in SQLite support.
+The file persists across restarts and simulation resets. A new session ID is
+created for each reset, scenario run, or backend process. A unique
+session/simulation-second/junction key prevents duplicates, and indexes cover
+timestamps, junctions, and sessions. A background worker handles database
+writes outside the simulation tick. Set `SIGNALX_HISTORY_DB` to move the file.
+
+Vehicle passages are the per-junction cumulative passage-count difference from
+the preceding sample. A vehicle can pass both junctions and count once at each.
+Queue, waiting-time and congestion values describe each stored snapshot.
+Missing days remain absent from charts. The dashboard refreshes every
+30 seconds.
+
+History API routes share optional `start`, `end`, and `session_id`
+parameters. Dates accept ISO 8601 timestamps or dates. The default period is
+the preceding seven days, and ranges are limited to 31 days.
+
+| Route | Additional filter | Response |
+| --- | --- | --- |
+| `GET /api/history/summary` | `junction_id` | Summary statistics and last update |
+| `GET /api/history/daily` | `junction_id` | Daily passage and condition aggregates |
+| `GET /api/history/hourly` | `junction_id` | Hour-of-day aggregates from recorded observations |
+| `GET /api/history/junctions` | — | Junction comparison aggregates |
+| `GET /api/history/records` | `junction_id`, `limit` | Stored snapshot rows |
+| `GET /api/history/sessions` | — | Recorded session IDs and date bounds |
+
+SQLite suits local and single-instance demonstrations. For multiple backend
+workers or sustained higher write volume, migrate the repository layer to
+PostgreSQL and use a shared connection pool before scaling out. This project
+does not configure PostgreSQL.
+
+## Local Android phone preview
+
+From the project folder, start FastAPI in one PowerShell window:
+
+```powershell
+$env:SIGNALX_HISTORY_INTERVAL_SECONDS = "60"
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8001
+```
+
+In another PowerShell window, start the production preview and its same-origin
+API/WebSocket proxy:
+
+```powershell
+Set-Location frontend
+$env:VITE_DEV_PROXY_TARGET = "http://127.0.0.1:8001"
+npm run build
+npm run preview -- --host 0.0.0.0 --port 4173
+```
+
+Open `http://localhost:4173` on the laptop. On a phone connected to the same
+Wi-Fi, open `http://172.16.8.5:4173` for this laptop's current Wi-Fi address.
+The address can change between networks. If Windows Firewall prompts, permit
+the Node preview on the private network. The backend stays bound to loopback
+and is reached through the preview proxy. Plain HTTP on the laptop's LAN
+address is for testing and does not qualify for Android PWA installation.
+
+For temporary HTTPS phone testing, install Cloudflare Tunnel from Cloudflare's
+official distribution and run `cloudflared tunnel --url http://localhost:4173`
+while both local services are running. Open the temporary HTTPS URL it prints
+on the phone. The URL is public while the tunnel runs, so stop the tunnel
+after the test. This command does not deploy SignalX permanently.
+
+## HTTPS deployment
+
+Build the frontend with same-origin API paths, and serve `frontend/dist`
+through an HTTPS capable static web host or reverse proxy. Keep FastAPI on a
+private backend address and proxy `/api/*` and `/ws` to it. Same-origin
+proxying lets the frontend choose `wss:` automatically on HTTPS. If API and
+frontend use separate HTTPS hosts, build with `VITE_API_BASE_URL` set to the
+backend origin and `VITE_WS_URL` set to its `wss://.../ws` endpoint. Set
+`SIGNALX_CORS_ORIGINS` on the backend to a comma-separated list of the exact
+frontend origins. Do not put credentials in `VITE_*` variables because they
+are included in the browser bundle. The project has not been deployed.
+
 ## Verification
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest backend.test_simulation -v
+.\.venv\Scripts\python.exe -m unittest backend.test_city_traffic backend.test_simulation backend.test_sumo_service backend.test_traffic_history -v
 Set-Location frontend
 npm run build
 ```

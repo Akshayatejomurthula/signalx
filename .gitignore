@@ -3,4 +3,9 @@
 **/__pycache__/
 *.pyc
 .venv/
+datasets/*.sqlite3
+datasets/*.sqlite3-shm
+datasets/*.sqlite3-wal
 .env
+.env.*
+!.env.example

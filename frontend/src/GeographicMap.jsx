@@ -1,3 +1,4 @@
+import {apiUrl} from './connections'
 import React, {useEffect, useRef, useState} from 'react'
 import * as maplibregl from 'maplibre-gl'
 import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
@@ -17,7 +18,7 @@ const STYLE={
   version:8,
   sources:{
     corridors:{type:'geojson',data:location.origin+'/vizag-corridors.geojson'},
-    standard:{type:'raster',tiles:[location.origin+'/api/map/tiles/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,
+    standard:{type:'raster',tiles:[new URL(apiUrl('/api/map/tiles/{z}/{x}/{y}.png'), location.origin).href.replaceAll('%7B','{').replaceAll('%7D','}')],tileSize:256,maxzoom:19,
       attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'},
     satellite:{type:'raster',tiles:satelliteTiles,tileSize:256,maxzoom:19,
       attribution:mapTilerKey?'© MapTiler · © OpenStreetMap contributors':'Imagery © Esri, Vantor, Earthstar Geographics, and the GIS User Community'},
@@ -306,7 +307,7 @@ export default function GeographicMap({nodes,transit,cityTraffic,time,fraction,h
       if(!alive)return
       setReady(true);setNotice('')
       try{
-        const response=await fetch('/api/city/corridors')
+        const response=await fetch(apiUrl('/api/city/corridors'))
         if(!response.ok)throw Error()
         const corridors=await response.json()
         if(!alive)return
@@ -511,7 +512,7 @@ export default function GeographicMap({nodes,transit,cityTraffic,time,fraction,h
     if(query.trim().length<2)return
     setSearching(true);setResults([]);setNotice('')
     try{
-      const r=await fetch('/api/map/search?q='+encodeURIComponent(query.trim()+' Visakhapatnam'))
+      const r=await fetch(apiUrl('/api/map/search?q=')+encodeURIComponent(query.trim()+' Visakhapatnam'))
       if(!r.ok)throw Error()
       const places=await r.json()
       setResults(places)

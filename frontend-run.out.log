@@ -118,3 +118,45 @@
 12:46:14 am [vite] (client) hmr update /src/CityMapLeaflet.jsx, /src/style.css
 12:50:34 am [vite] (client) hmr update /src/CityMapLeaflet.jsx, /src/style.css
 12:50:35 am [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+4:31:39 am [vite] (client) hmr update /src/main.jsx, /src/style.css
+4:31:39 am [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+4:31:39 am [vite] (client) hmr update /src/style.css
+4:35:25 am [vite] (client) hmr update /src/main.jsx, /src/style.css
+4:35:26 am [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+4:35:26 am [vite] (client) hmr update /src/style.css
+4:35:32 am [vite] (client) hmr update /src/main.jsx, /src/style.css
+4:35:32 am [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+4:35:32 am [vite] (client) hmr update /src/style.css
+4:35:41 am [vite] (client) hmr update /src/style.css
+4:36:07 am [vite] (client) hmr update /src/IntelligencePanels.jsx, /src/style.css
+4:36:08 am [vite] (client) hmr update /src/main.jsx, /src/style.css
+4:36:08 am [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+4:36:08 am [vite] (client) hmr update /src/style.css
+4:40:55 am [vite] (client) hmr update /src/main.jsx, /src/style.css
+4:40:56 am [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+4:40:56 am [vite] (client) hmr update /src/style.css
+4:41:10 am [vite] (client) hmr update /src/style.css
+4:41:20 am [vite] (client) hmr update /src/style.css
+4:44:58 am [vite] (client) hmr update /src/main.jsx, /src/style.css
+4:44:58 am [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+4:44:58 am [vite] (client) hmr update /src/style.css
+4:45:07 am [vite] (client) hmr update /src/main.jsx, /src/style.css
+4:45:07 am [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+4:45:07 am [vite] (client) hmr update /src/style.css
+4:45:32 am [vite] (client) hmr update /src/style.css
+4:55:14 am [vite] (client) hmr update /src/main.jsx, /src/style.css
+4:55:14 am [vite] (client) hmr update /src/CityMapLeaflet.jsx, /src/style.css
+4:55:15 am [vite] (client) hmr invalidate /src/main.jsx Could not Fast Refresh ("true" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+4:55:15 am [vite] (client) hmr update /src/style.css
+4:55:26 am [vite] (client) hmr update /src/GeographicMap.jsx, /src/style.css
+4:55:26 am [vite] (client) hmr update /src/IntelligencePanels.jsx, /src/style.css
+4:55:40 am [vite] vite.config.js changed, restarting server...
+4:55:40 am [vite] (client) Re-optimizing dependencies because vite config has changed
+4:55:40 am [vite] server restarted.
+4:56:07 am [vite] (client) page reload public/offline.html
+4:56:49 am [vite] (client) page reload index.html
+4:56:57 am [vite] (client) page reload public/offline.html
+5:42:00 am [vite] (client) page reload src/main.jsx
+5:42:01 am [vite] (client) page reload src/main.jsx
+5:42:19 am [vite] (client) hmr update /src/style.css
+5:42:20 am [vite] (client) hmr update /src/style.css

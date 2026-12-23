@@ -1,7 +1,8 @@
+import {apiUrl} from './connections'
 import React, {useEffect, useState} from 'react'
 
 async function request(path, body) {
-  const response=await fetch(path, body===undefined?undefined:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+  const response=await fetch(apiUrl(path), body===undefined?undefined:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
   const result=await response.json().catch(()=>null)
   if(!response.ok) throw Error(typeof result?.detail==='string'?result.detail:'Request failed. Check the inputs and try again.')
   return result
@@ -45,7 +46,7 @@ export function IntelligenceOverview({sim,selected,view='all'}){
         <small>MAE {f.mae??'Pending'} · RMSE {f.rmse??'Pending'} · {f.samples} evaluated forecasts</small></>:<small>Collecting observations</small>}
       </article>})}</div>
     </div>}
-    {view==='all'&&<div className="panel"><div className="eyebrow">DECISION SUPPORT</div><h2>Recommendations</h2>
+    {(view==='all'||view==='recommendations')&&<div className="panel"><div className="eyebrow">DECISION SUPPORT</div><h2>Recommendations</h2>
       {(sim?.recommendations||[]).length===0&&<p className="hint">No action currently recommended.</p>}
       <div className="intel-list">{(sim?.recommendations||[]).map((r,i)=><article className="intel-item" key={i}>
         <b>{r.location} · {r.priority}</b><p>{r.action}</p><small>{r.reason} · {r.implemented?'Compatible phase active':'Pending review'}</small>

@@ -1,14 +1,20 @@
+import {apiUrl, socketUrl} from './connections'
 import React, {useEffect, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Activity, ArrowDownToLine, BarChart3, CarFront, CircleGauge, GitBranch, Layers, Pause, Play, RotateCcw, Settings2, Timer, Zap, FlaskConical, Siren, Map, Sparkles, Radio, TriangleAlert, MapPin} from 'lucide-react'
+import {Activity, ArrowDownToLine, ArrowRight, BarChart3, CarFront, CircleGauge, GitBranch, Layers, Pause, Play, RotateCcw, Settings2, Timer, Zap, FlaskConical, Siren, Map, Sparkles, Radio, TriangleAlert, MapPin, Palette, Menu, X, CalendarClock} from 'lucide-react'
 import {ResponsiveContainer, AreaChart, Area, CartesianGrid, XAxis, YAxis, Tooltip, BarChart, Bar, Legend} from 'recharts'
 import './style.css'
 import GeographicMap from './GeographicMap'
 import CityMapLeaflet from './CityMapLeaflet'
 import CityScene from './CityScene'
 import {IntelligenceOverview, PriorityControls, SettingsPanel, ReplayPanel} from './IntelligencePanels'
+import TrafficHistory from './TrafficHistory'
 
 const directions = ['N','S','E','W']
+const palettes = {navy:'Navy & teal', sage:'Beige & sage', ocean:'Ocean & slate', lavender:'Lavender & plum', teal:'Teal & ice'}
+function getSavedPalette(){
+  try { const saved=localStorage.getItem('smartflow-palette'); return Object.hasOwn(palettes,saved)?saved:'navy' } catch { return 'navy' }
+}
 const names = {N:'North',S:'South',E:'East',W:'West'}
 const format = n => Number(n || 0).toLocaleString()
 const scenarios = {normal:'Normal traffic', heavy:'Heavy traffic', unequal:'Unequal distribution', morning:'Morning rush hour', evening:'Evening rush hour', surge:'Sudden traffic surge', blockage:'Lane blockage', accident:'Road accident', pedestrian:'Heavy pedestrian traffic', emergency:'Emergency vehicle', multiple:'Multiple incidents', random:'Random traffic'}
@@ -22,56 +28,120 @@ const pageInfo = {
   ,Signals:['Intelligent signal control','CONTROL INTELLIGENCE','Inspect active phases and network decisions.']
   ,Incidents:['Incident management','NETWORK MONITOR','Review and acknowledge simulation alerts.']
   ,Emergency:['Emergency vehicles','PRIORITY RESPONSE','Dispatch emergency vehicles and manage pedestrian requests.']
+  ,History:['Traffic history & trends','SIMULATED TRAFFIC HISTORY','Review stored traffic observations from SignalX simulation runs.']
 }
-const navigation=[['COMMAND CENTER', [['Overview','Overview',Layers],['Live','Live Traffic Digital Twin',Map],['Forecast','AI Traffic Prediction',Sparkles],['Signals','Intelligent Signal Control',Radio],['Incidents','Incident Management',TriangleAlert],['Emergency','Emergency Vehicles',Siren],['Experiments','What-If Simulation Lab',FlaskConical]]],['INSIGHTS',[['Comparison','Traffic Analytics & Reports',BarChart3]]],['SYSTEM',[['Controls','Settings',Settings2]]]]
+const navigation=[['COMMAND CENTER', [['Overview','Overview',Layers],['Live','Live Traffic Digital Twin',Map],['Forecast','AI Traffic Prediction',Sparkles],['Signals','Intelligent Signal Control',Radio],['Incidents','Incident Management',TriangleAlert],['Emergency','Emergency Vehicles',Siren],['Experiments','What-If Simulation Lab',FlaskConical]]],['INSIGHTS',[['Comparison','Traffic Analytics & Reports',BarChart3],['History','Traffic History',CalendarClock]]],['SYSTEM',[['Controls','Settings',Settings2]]]]
+function OverviewInsights({sim,selected,onSelect,direction,onDirection,onNavigate}){
+  const node=sim?.nodes?.[selected], decision=node?.decision
+  const prediction=node?.prediction?.[direction], evaluation=sim?.forecasts?.[selected]?.[30]
+  const alerts=sim?.alerts||[], open=alerts.filter(a=>a.status==='Open')
+  const latest=[...open].at(-1)
+  const panels=[
+    {title:'Control intelligence',icon:Radio,page:'Signals',button:'View signal control',
+      content:<><small>Latest signal allocation</small><strong>{decision?.direction||'Awaiting data'}</strong>
+        <p>{decision?.reason||'Signal decisions will appear when the simulation starts.'}</p>
+        <div className="overview-detail">Green duration <b>{decision?.duration!=null?decision.duration+' s':'—'}</b></div></>},
+    {title:'Predictive intelligence',icon:Sparkles,page:'Forecast',button:'View predictions',
+      content:<><div className="overview-inline"><small>30 second queue forecast</small>
+        <select aria-label="Forecast approach" value={direction} onChange={e=>onDirection(e.target.value)}>{directions.map(d=><option key={d} value={d}>{names[d]}</option>)}</select></div>
+        <strong>{prediction?.predicted??'—'} <span>vehicles</span></strong>
+        <p>{prediction?.adjustment||'Waiting for forecast data'}</p></>},
+    {title:'Network monitor',icon:Activity,page:'Incidents',button:'View incidents',
+      content:<><small>Open congestion alerts</small><strong>{sim?open.length:'—'}</strong>
+        <p>{latest?`${latest.location} · ${latest.severity}`:sim?'No open alerts recorded.':'Waiting for network data'}</p></>},
+    {title:'Forecast evaluation',icon:BarChart3,page:'Forecast',button:'View forecast accuracy',
+      content:<><small>30 second forecast accuracy</small><strong>{evaluation?.samples??'—'} <span>evaluated forecasts</span></strong>
+        <p>Mean absolute error <b>{evaluation?.mae??'Pending'}</b> · RMSE <b>{evaluation?.rmse??'Pending'}</b></p></>}
+  ]
+  return <section className="overview-insights" aria-label="Traffic intelligence">
+    <div className="overview-insights-head"><h2>Traffic intelligence</h2>
+      <label>Intersection <select value={selected} onChange={e=>onSelect(+e.target.value)}><option value={0}>Junction 01</option><option value={1}>Junction 02</option></select></label>
+    </div>
+    <div className="overview-insights-grid">{panels.map(({title,icon:Icon,page,button,content})=>
+      <article className="overview-insight panel" key={title}>
+        <div className="overview-insight-title"><div className="kicon"><Icon size={19}/></div><h3>{title}</h3></div>
+        <div className="overview-insight-body">{content}</div>
+        <button className="overview-link" onClick={()=>onNavigate(page)}>{button}<ArrowRight size={16}/></button>
+      </article>)}</div>
+  </section>
+}
 function App(){
+  const [palette,setPalette] = useState(getSavedPalette)
+  const [menuOpen,setMenuOpen] = useState(false)
+  useEffect(()=>{ try { localStorage.setItem('smartflow-palette',palette) } catch {} },[palette])
   const [data,setData] = useState(null), [connected,setConnected] = useState(false)
   const [mode,setMode] = useState('smart'), [selected,setSelected] = useState(0)
   const [error,setError] = useState(''), [tab,setTab] = useState('Overview')
   const [laneDirection,setLaneDirection] = useState('N')
   const [scenario,setScenario] = useState('morning'), [seed,setSeed] = useState(42)
   const [heat,setHeat] = useState(true), [forecastDirection,setForecastDirection] = useState('W')
+  function navigate(page){
+    setTab(page)
+    setMenuOpen(false)
+    window.scrollTo({top:0,behavior:'instant'})
+  }
   useEffect(()=>{
-    let socket, timer, live=true
+    let socket, timer, live=true, delay=1000
+    function disconnected(){
+      if(!live)return
+      setConnected(false)
+      setData(null)
+      clearTimeout(timer)
+      timer=setTimeout(connect,delay)
+      delay=Math.min(delay*2,15000)
+    }
     function connect(){
-      socket = new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/ws')
-      socket.onmessage=e=>{setData(JSON.parse(e.data));setConnected(true)}
-      socket.onclose=()=>{setConnected(false);if(live) timer=setTimeout(connect,2000)}
-      socket.onerror=()=>socket.close()
+      if(!live||socket?.readyState===WebSocket.OPEN||socket?.readyState===WebSocket.CONNECTING)return
+      try{
+        socket=new WebSocket(socketUrl())
+        socket.onmessage=e=>{try {setData(JSON.parse(e.data));setConnected(true);delay=1000} catch {setError('Invalid simulation update received.')}}
+        socket.onclose=disconnected
+        socket.onerror=()=>socket.close()
+      }catch{disconnected()}
     }
     connect()
-    return ()=>{live=false;clearTimeout(timer);socket?.close()}
+    return ()=>{live=false;clearTimeout(timer);if(socket){socket.onclose=null;socket.onerror=null;socket.close()}}
   },[])
   async function control(action,value=1,extra={}){
     try{
-      const r=await fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,value,...extra})})
+      const r=await fetch(apiUrl('/api/control'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,value,...extra})})
       if(!r.ok) {const body=await r.json().catch(()=>({}));throw Error(typeof body.detail==='string'?body.detail:'Control request failed')}
       setData(await r.json());setError('')
     }catch(e){setError(e.message)}
   }
   const sim=data?.[mode], node=sim?.nodes[selected], smart=data?.smart?.metrics || {}, fixed=data?.fixed?.metrics || {}
+  const queueChange=Number(data?.reduction)||0
   const chart=(data?.smart?.history||[]).map((r,i)=>({time:r.time,Adaptive:r.avgQueue,Fixed:data.fixed.history[i]?.avgQueue||0}))
   const bars=[{name:'Wait (s)',Adaptive:smart.waiting||0,Fixed:fixed.waiting||0},{name:'Avg queue',Adaptive:smart.avgQueue||0,Fixed:fixed.avgQueue||0},{name:'Max queue',Adaptive:smart.maxQueue||0,Fixed:fixed.maxQueue||0}]
   const decision=node?.decision, prediction=node?.prediction?.[forecastDirection]
-  return <div className="shell">
-    <aside className="sidebar">
+  return <div className="shell" data-palette={palette}>
+    <div className="mobile-bar"><span><Activity size={20}/> SignalX</span><button aria-label={menuOpen?'Close navigation':'Open navigation'} aria-expanded={menuOpen} aria-controls="command-sidebar" onClick={()=>setMenuOpen(!menuOpen)}>{menuOpen?<X size={22}/>:<Menu size={22}/>}</button></div>
+    <aside id="command-sidebar" className={'sidebar'+(menuOpen?' menu-open':'')}>
       <div className="brand"><div className="brandmark"><Activity size={25}/></div><div>SMARTFLOW <b>AI</b><small>AI TRAFFIC INTELLIGENCE</small></div></div>
       <div className="city-context"><MapPin size={17}/><div>Visakhapatnam<small>City command</small></div></div>
       <nav className="side-nav" aria-label="Command center">{navigation.map(([group,items])=><React.Fragment key={group}>
-        <div className="side-label">{group}</div>{items.map(([key,label,Icon])=><button key={key} aria-current={tab===key?'page':undefined} aria-label={label} title={label} className={'nav '+(tab===key?'active':'')} onClick={()=>{setTab(key);window.scrollTo({top:0,behavior:'instant'})}}><Icon size={17}/><span>{label}</span></button>)}
+        <div className="side-label">{group}</div>{items.map(([key,label,Icon])=><button key={key} aria-current={tab===key?'page':undefined} aria-label={label} title={label} className={'nav '+(tab===key?'active':'')} onClick={()=>navigate(key)}><Icon size={17}/><span>{label}</span></button>)}
       </React.Fragment>)}</nav>
       <div className="side-bottom"><div className="side-label">SYSTEM STATUS</div><div className="status"><i className={connected?'dot':'dot off'}/>{connected?'Engine online':'Connecting'}</div><small>Simulation environment</small></div>
     </aside>
-    <main>
+    <main className={tab==='Overview'?'overview-page':undefined}>
       <header><div><div className="eyebrow"><span className="blue-line"/> {pageInfo[tab][1]}</div><h1>{pageInfo[tab][0]}</h1><p>{pageInfo[tab][2]}</p></div>
-        <div className="header-actions"><span className="live"><i className={connected?'dot':'dot off'}/>{connected?'LIVE SIMULATION':'CONNECTING'}</span><button className="iconbtn" title="Reset simulation" onClick={()=>control('reset',data?.seed??42)}><RotateCcw size={18}/></button><button className="primary" onClick={()=>control(data?.paused?'resume':'pause')}>{data?.paused?<Play size={17}/>:<Pause size={17}/>} {data?.paused?'Resume':'Pause'}</button></div>
+        <div className="header-actions"><label className="palette-select"><Palette size={16}/><span>Palette</span><select aria-label="Color palette" value={palette} onChange={e=>setPalette(e.target.value)}>{Object.entries(palettes).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><span className="live"><i className={connected?'dot':'dot off'}/>{connected?(data?.paused?'SIMULATION PAUSED':'LIVE SIMULATION'):'DISCONNECTED'}</span><button className="iconbtn" disabled={!connected} aria-label="Reset simulation" title="Reset simulation" onClick={()=>control('reset',data?.seed??42)}><RotateCcw size={18}/></button><button className="primary" disabled={!connected} onClick={()=>control(data?.paused?'resume':'pause')}>{data?.paused?<Play size={17}/>:<Pause size={17}/>} {data?.paused?'Resume':'Pause'}</button></div>
       </header>
       {(error||data?.runtimeError)&&<p role="alert">{error||data.runtimeError}</p>}
+      {!connected&&<p className="connection-notice" role="status">Live simulation disconnected. Reconnecting to the server. Traffic data will appear when the connection returns.</p>}
+      {connected&&<>
       {(tab==='Overview'||tab==='Live'||tab==='Signals')&&<>
-      {tab==='Overview'&&<section className="kpis">
-        {[[Timer,'Average wait',`${smart.waiting||0} s`,'Adaptive mode'],[CarFront,'Vehicles processed',format(smart.processed),'Intersection passages'],[CircleGauge,'Avg. queue',format(smart.avgQueue),'Vehicles across network'],[Zap,'Queue reduction',`${data?.reduction||0}%`,'vs. fixed-time baseline']].map(([Icon,label,value,sub])=><div className="kpi" key={label}><div className="kpi-top"><span>{label}</span><div className="kicon"><Icon size={19}/></div></div><strong>{value}</strong><small>{sub}</small></div>)}
+      {tab==='Overview'&&<section className="overview-summary" aria-label="Traffic summary">
+        <div className="overview-heading"><h2>Traffic at a glance</h2><p>Adaptive simulation results</p></div>
+        {!data&&<p className="hint" role="status">Waiting for simulation data…</p>}
+        <div className="kpis">
+        {[[Timer,'Average waiting time',data?`${smart.waiting||0} s`:'—','Mean wait at intersections'],[CarFront,'Vehicles processed',data?format(smart.processed):'—','Intersection passages'],[CircleGauge,'Average queue',data?format(smart.avgQueue):'—','Queued vehicles across the network'],[Zap,queueChange<0?'Queue increase':'Queue reduction',data?`${Math.abs(queueChange)}%`:'—','Compared with fixed timing']].map(([Icon,label,value,sub])=><div className="kpi" key={label}><div className="kpi-top"><span>{label}</span><div className="kicon"><Icon size={20}/></div></div><strong>{value}</strong><small>{sub}</small></div>)}
+        </div>
+        <OverviewInsights sim={data?.smart} selected={selected} onSelect={setSelected} direction={forecastDirection}
+          onDirection={setForecastDirection} onNavigate={page=>{setMode('smart');navigate(page)}}/>
       </section>}
-      <section className={tab==='Overview'?'workspace':'workspace workspace-single'}>
+      {tab!=='Overview'&&<section className="workspace workspace-single">
         {tab!=='Signals'&&<div className="panel map-panel"><div className="panel-head"><div><div className="eyebrow">NETWORK VIEW</div><h2>Connected intersections</h2></div><div className="seg">{['smart','fixed'].map(m=><button key={m} className={mode===m?'chosen':''} onClick={()=>setMode(m)}>{m==='smart'?'Adaptive':'Fixed time'}</button>)}</div></div>
           <TrafficMap nodes={sim?.nodes} transit={sim?.transit} cityTraffic={sim?.cityTraffic} time={data?.time} speed={data?.speed} paused={data?.paused} heat={heat} selected={selected} onSelect={setSelected} mode={mode}/>
           <div className="map-legend"><span><i className="legend-dot green"/> Green</span><span><i className="legend-dot amber"/> Yellow</span><span><i className="legend-dot red"/> Red</span><span><i className="legend-dot car"/> Vehicles</span><span className="clock">T + {data?.time||0}s</span></div>
@@ -89,17 +159,18 @@ function App(){
           <div className="conditions"><div><span>Direction</span><span>Density</span><span>Wait</span><span>Arr/min</span></div>{directions.map(d=><div key={d}><span>{names[d]}</span><span>{node?.density[d]||0}%</span><span>{node?.wait[d]||0}s</span><span>{node?.arrivalRates[d]||0}</span></div>)}</div>
           <div className="safety"><span className="dot"/>{node?.walk?'Pedestrian walk active':'Pedestrian clearance protected'}</div>
         </div>}
-      </section>
-      {tab==='Overview'&&<section className="insight-grid">
-        <div className="panel"><div className="eyebrow">PREDICTIVE INTELLIGENCE</div><h2>30-second queue forecast</h2>
-          <div className="select-row"><span>Junction {selected+1} · approach</span><select value={forecastDirection} onChange={e=>setForecastDirection(e.target.value)}>{directions.map(d=><option key={d} value={d}>{names[d]}</option>)}</select></div>
+      </section>}
+      </>}
+      {tab==='Forecast'&&<><div className="select-row"><span>Intersection</span><select value={selected} onChange={e=>setSelected(+e.target.value)}><option value={0}>Junction 01</option><option value={1}>Junction 02</option></select></div>
+        <section className="panel">
+          <div className="eyebrow">PREDICTIVE INTELLIGENCE</div><h2>30-second queue forecast</h2>
+          <div className="select-row"><span>Approach</span><select value={forecastDirection} onChange={e=>setForecastDirection(e.target.value)}>{directions.map(d=><option key={d} value={d}>{names[d]}</option>)}</select></div>
           <div className="forecast"><div><small>Current queue</small><b>{prediction?.current??'—'}</b></div><div><small>Predicted queue</small><b>{prediction?.predicted??'—'}</b></div><div><small>Risk</small><b className={'risk '+(prediction?.risk||'low').toLowerCase()}>{prediction?.risk||'—'}</b></div></div>
           <p className="hint">{prediction?.adjustment||'Waiting for traffic data'} · Trend and arrival-rate estimate</p>
-        </div>
-      </section>}
-      {tab==='Overview'&&<IntelligenceOverview sim={sim} selected={selected}/>}
+        </section>
+        <IntelligenceOverview sim={sim} selected={selected} view="forecast"/>
+        <IntelligenceOverview sim={sim} selected={selected} view="recommendations"/>
       </>}
-      {tab==='Forecast'&&<><div className="select-row"><span>Intersection</span><select value={selected} onChange={e=>setSelected(+e.target.value)}><option value={0}>Junction 01</option><option value={1}>Junction 02</option></select></div><IntelligenceOverview sim={sim} selected={selected} view="forecast"/></>}
       {tab==='Incidents'&&<IntelligenceOverview sim={sim} selected={selected} view="alerts"/>}
       {tab==='Emergency'&&<PriorityControls data={data}/>}
       {tab==='Controls'&&<>
@@ -129,7 +200,7 @@ function App(){
         <label>Pedestrian walk · junction {selected+1}<select value={node?.walkSeconds||7} onChange={e=>control('pedestrian',+e.target.value,{intersection:selected})}>{[5,6,7,8,9,10].map(n=><option key={n} value={n}>{n} seconds</option>)}</select></label></div>
       </section>}
       {tab==='Comparison'&&
-      <section className="panel comparison" id="comparison"><div className="panel-head"><div><div className="eyebrow">PERFORMANCE ANALYTICS</div><h2>Adaptive vs. fixed time</h2></div><div className="intel-actions"><a className="outline" href="/api/export"><ArrowDownToLine size={16}/> CSV</a><a className="outline" href="/api/report.pdf"><ArrowDownToLine size={16}/> PDF</a></div></div>
+      <section className="panel comparison" id="comparison"><div className="panel-head"><div><div className="eyebrow">PERFORMANCE ANALYTICS</div><h2>Adaptive vs. fixed time</h2></div><div className="intel-actions"><a className="outline" href={apiUrl("/api/export")}><ArrowDownToLine size={16}/> CSV</a><a className="outline" href={apiUrl("/api/report.pdf")}><ArrowDownToLine size={16}/> PDF</a></div></div>
         <div className="charts"><div><h3>Average queue over time</h3><ResponsiveContainer width="100%" height={220}><AreaChart data={chart}><CartesianGrid strokeDasharray="3 3" stroke="#e3e9f0"/><XAxis dataKey="time" tick={{fontSize:11}}/><YAxis tick={{fontSize:11}}/><Tooltip/><Area dataKey="Fixed" stroke="#e9a23b" fill="#fef0d6"/><Area dataKey="Adaptive" stroke="#2563eb" fill="#dbeafe"/></AreaChart></ResponsiveContainer></div>
         <div><h3>Congestion metrics</h3><ResponsiveContainer width="100%" height={220}><BarChart data={bars}><CartesianGrid strokeDasharray="3 3" stroke="#e3e9f0"/><XAxis dataKey="name" tick={{fontSize:11}}/><YAxis tick={{fontSize:11}}/><Tooltip/><Legend/><Bar dataKey="Adaptive" fill="#2563eb" radius={[4,4,0,0]}/><Bar dataKey="Fixed" fill="#e9a23b" radius={[4,4,0,0]}/></BarChart></ResponsiveContainer></div></div>
         <div className="charts"><div><h3>Average wait over time</h3><ResponsiveContainer width="100%" height={200}><AreaChart data={(data?.smart?.history||[]).map((r,i)=>({time:r.time,Adaptive:r.waiting,Fixed:data.fixed.history[i]?.waiting||0}))}><CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="time"/><YAxis/><Tooltip/><Area dataKey="Fixed" stroke="#e9a23b" fill="#fef0d6"/><Area dataKey="Adaptive" stroke="#2563eb" fill="#dbeafe"/></AreaChart></ResponsiveContainer></div>
@@ -137,7 +208,9 @@ function App(){
         <table><thead><tr><th>Metric</th><th>Fixed time</th><th>Adaptive</th></tr></thead><tbody>{[['Generated vehicles','generated'],['Average wait (s)','waiting'],['Maximum wait (s)','maxWait'],['Intersection passages','processed'],['Total network exits','throughput'],['Maximum queue','maxQueue'],['Average queue','avgQueue'],['Congestion duration (s)','congestionSeconds'],['Pedestrians served','pedestrians'],['Pedestrian wait (s)','pedestrianWait'],['Simulation duration (s)','duration']].map(([label,key])=><tr key={key}><td>{label}</td><td>{format(fixed[key])}</td><td>{format(smart[key])}</td></tr>)}</tbody></table>
         <p className="hint">Queue reduction vs. fixed time · {data?.reduction||0}% · Negative values indicate a larger adaptive queue.</p>
       </section>}
-      <footer>SmartFlow AI · Seed {data?.seed??42} · Shared simulated arrivals</footer>
+      {tab==='History'&&<TrafficHistory/>}
+      </>}
+      <footer>SmartFlow AI {connected&&`· Seed ${data?.seed??42} · Shared simulated arrivals`}</footer>
     </main>
   </div>
 }
@@ -176,5 +249,22 @@ function TrafficMap({nodes,transit=[],cityTraffic,time=0,speed=1,paused,heat,sel
 }
 
 createRoot(document.getElementById('root')).render(<App/>)
+
+if(import.meta.env.PROD && 'serviceWorker' in navigator){
+  const register=()=>{
+    navigator.serviceWorker.register('/sw.js').then(registration=>{
+      let lastCheck=Date.now()
+      const check=()=>{
+        if(document.visibilityState!=='visible'||!navigator.onLine||Date.now()-lastCheck<60000)return
+        lastCheck=Date.now()
+        registration.update().catch(()=>{})
+      }
+      document.addEventListener('visibilitychange',check)
+      window.addEventListener('online',check)
+    }).catch(error=>console.warn('SignalX offline page registration failed',error))
+  }
+  if(document.readyState==='complete')register()
+  else window.addEventListener('load',register,{once:true})
+}
 
 

@@ -69,6 +69,7 @@ class Junction:
     ped_active: dict = field(default_factory=dict)
     ped_served: int = 0
     ped_wait_sum: int = 0
+    processed: int = 0
 
 
 def phase_for(direction, turn):
@@ -245,6 +246,7 @@ class Simulation:
                 self.wait_sum += wait
                 self.max_wait_observed = max(self.max_wait_observed, wait)
                 self.processed += 1
+                node.processed += 1
                 lane = (0 if p >= 2 else slot + 1) if lanes >= 2 else 0
                 node.crossing.append({"id": v.id, "direction": d, "turn": v.turn, "kind": v.kind, "lane": lane,
                                       "start": t, "emergency": v.emergency})
@@ -342,6 +344,7 @@ class Simulation:
                           "duration": node.duration, "priority": node.priorities, "decision": node.decision,
                           "lanes": node.lanes, "arrivalRates": {d: round(c["arrival"], 1) for d, c in cs.items()},
                           "queues": {d: c["queue"] for d, c in cs.items()},
+                          "throughput": node.processed,
                           "density": {d: round(c["density"] * 100, 1) for d, c in cs.items()},
                           "congestion": {d: dict(zip(('score', 'level'), congestion(
                               c['density'] * 100, c['queue'], c['wait'], c['arrival'] / 60,
