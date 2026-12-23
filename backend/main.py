@@ -25,7 +25,7 @@ sumo = SumoPair()
 sumo_lock = asyncio.Lock()
 traffic_history = TrafficHistory()
 history_session_id = new_session_id()
-history_queue: asyncio.Queue[tuple[dict, str]] = asyncio.Queue(maxsize=4)
+history_queue: asyncio.Queue[tuple[dict, str]] = asyncio.Queue()
 
 
 async def broadcast():
@@ -48,11 +48,11 @@ async def run_clock():
         if not simulation.paused:
             try:
                 simulation.tick()
-                if simulation.time % traffic_history.interval == 0:
+                if simulation.time > 0 and simulation.time % traffic_history.interval == 0:
                     try:
                         history_queue.put_nowait((simulation.snapshot(), history_session_id))
-                    except asyncio.QueueFull:
-                        logger.warning("History collector is behind. Skipping a traffic snapshot.")
+                    except asyncio.QueueFull:  # Defensive for alternate bounded queue deployments.
+                        logger.error("History queue is full; snapshot was not queued")
                 async with sumo_lock:
                     if sumo.running:
                         try:
@@ -185,10 +185,11 @@ def history_sessions(start: str | None = None, end: str | None = None):
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     with traffic_history.connect() as db:
+        placeholder = "%s" if traffic_history.database_url else "?"
         sessions = db.execute(
-            """SELECT session_id, MIN(timestamp_utc) AS started_at, MAX(timestamp_utc) AS last_seen,
+            f"""SELECT session_id, MIN(timestamp_utc) AS started_at, MAX(timestamp_utc) AS last_seen,
                       COUNT(*) AS records
-               FROM traffic_history WHERE timestamp_utc >= ? AND timestamp_utc <= ?
+               FROM traffic_history WHERE timestamp_utc >= {placeholder} AND timestamp_utc <= {placeholder}
                GROUP BY session_id ORDER BY last_seen DESC""", (lower, upper)
         ).fetchall()
     return {"sessions": [dict(row) for row in sessions]}
@@ -260,23 +261,27 @@ async def control(command: Control):
     elif command.action == "pedestrian":
         simulation.mark_intervention('Pedestrian duration changed')
         simulation.walk_seconds[command.intersection] = min(10, max(5, int(command.value)))
-    async with sumo_lock:
-        if sumo.running:
-            if command.action in ('reset', 'scenario', 'apply_scenario'):
-                try:
-                    await asyncio.to_thread(sumo.start, simulation.seed, simulation.scenario, simulation.volume)
-                except Exception as exc:
-                    sumo.error = str(exc)
-                    logger.exception('Could not restart SUMO')
-            elif command.action == 'ambulance':
-                try:
-                    await asyncio.to_thread(sumo.inject, command.intersection, command.direction)
-                except Exception:
-                    logger.exception('Could not dispatch SUMO ambulance')
-            elif command.action == 'volume':
-                sumo.volume = simulation.volume
-    await broadcast()
-    return simulation.snapshot()
+    if command.action in ('reset', 'scenario', 'apply_scenario', 'ambulance', 'volume'):
+        async with sumo_lock:
+            if sumo.running:
+                if command.action in ('reset', 'scenario', 'apply_scenario'):
+                    try:
+                        await asyncio.to_thread(sumo.start, simulation.seed, simulation.scenario, simulation.volume)
+                    except Exception as exc:
+                        sumo.error = str(exc)
+                        logger.exception('Could not restart SUMO')
+                elif command.action == 'ambulance':
+                    try:
+                        await asyncio.to_thread(sumo.inject, command.intersection, command.direction)
+                    except Exception:
+                        logger.exception('Could not dispatch SUMO ambulance')
+                elif command.action == 'volume':
+                    sumo.volume = simulation.volume
+    snapshot = simulation.snapshot()
+    # Return the confirmed state immediately. WebSocket delivery should not
+    # hold a user's control button while a slow client times out.
+    asyncio.create_task(broadcast())
+    return snapshot
 
 
 @app.get("/api/export")

@@ -11,6 +11,13 @@ import uuid
 
 import pandas as pd
 
+try:
+    import psycopg
+    from psycopg.rows import dict_row
+except ImportError:  # PostgreSQL is optional for SQLite-only local development.
+    psycopg = None
+    dict_row = None
+
 
 JUNCTION_NAMES = {0: "Junction 01", 1: "Junction 02"}
 
@@ -18,14 +25,28 @@ JUNCTION_NAMES = {0: "Junction 01", 1: "Junction 02"}
 class TrafficHistory:
     def __init__(self, database: str | Path | None = None):
         default = Path(__file__).resolve().parents[1] / "datasets" / "signalx-history.sqlite3"
-        self.database = Path(database or os.getenv("SIGNALX_HISTORY_DB", str(default))).resolve()
+        self.database_url = os.getenv("DATABASE_URL") if database is None else None
+        if self.database_url and self.database_url.startswith("postgres://"):
+            self.database_url = "postgresql://" + self.database_url[len("postgres://"):]
+        if self.database_url and psycopg is None:
+            raise RuntimeError("DATABASE_URL is set but psycopg is not installed")
+        self.database = Path(database or os.getenv("SIGNALX_HISTORY_DB", str(default))).resolve() if not self.database_url else None
         self.interval = max(1, int(os.getenv("SIGNALX_HISTORY_INTERVAL_SECONDS", "60")))
         self._schema_lock = threading.Lock()
-        self.database.parent.mkdir(parents=True, exist_ok=True)
+        if self.database:
+            self.database.parent.mkdir(parents=True, exist_ok=True)
         self.initialize()
 
     @contextmanager
     def connect(self):
+        if self.database_url:
+            connection = psycopg.connect(self.database_url, row_factory=dict_row)
+            try:
+                with connection:
+                    yield connection
+            finally:
+                connection.close()
+            return
         connection = sqlite3.connect(self.database, timeout=10)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA busy_timeout=10000")
@@ -38,6 +59,37 @@ class TrafficHistory:
 
     def initialize(self):
         with self._schema_lock, self.connect() as db:
+            if self.database_url:
+                db.execute("""
+                    CREATE TABLE IF NOT EXISTS traffic_history (
+                        id BIGSERIAL PRIMARY KEY, timestamp_utc TEXT NOT NULL,
+                        session_id TEXT NOT NULL, simulation_second INTEGER NOT NULL,
+                        junction_id INTEGER NOT NULL, junction_name TEXT NOT NULL,
+                        vehicle_count INTEGER NOT NULL, throughput INTEGER NOT NULL,
+                        average_waiting_time DOUBLE PRECISION NOT NULL,
+                        average_queue_length DOUBLE PRECISION NOT NULL,
+                        average_congestion DOUBLE PRECISION NOT NULL,
+                        congestion_level TEXT NOT NULL, signal_phase TEXT NOT NULL,
+                        UNIQUE(session_id, simulation_second, junction_id))
+                """)
+                db.execute("CREATE INDEX IF NOT EXISTS idx_history_timestamp ON traffic_history(timestamp_utc)")
+                db.execute("CREATE INDEX IF NOT EXISTS idx_history_junction ON traffic_history(junction_id)")
+                db.execute("CREATE INDEX IF NOT EXISTS idx_history_session ON traffic_history(session_id)")
+                db.execute("CREATE TABLE IF NOT EXISTS history_migrations (migration_id TEXT PRIMARY KEY)")
+                if not db.execute("SELECT 1 FROM history_migrations WHERE migration_id='utc-and-congestion-v1'").fetchone():
+                    rows = db.execute("SELECT id, timestamp_utc, average_congestion FROM traffic_history").fetchall()
+                    for row in rows:
+                        stamp = datetime.fromisoformat(row["timestamp_utc"])
+                        if stamp.tzinfo is None:
+                            stamp = stamp.replace(tzinfo=timezone.utc)
+                        utc_stamp = stamp.astimezone(timezone.utc).isoformat(timespec="microseconds")
+                        old_score = float(row["average_congestion"])
+                        score = old_score / 100 if old_score > 100 else old_score
+                        level = "Severe" if score >= 75 else "High" if score >= 50 else "Moderate" if score >= 25 else "Low"
+                        db.execute("UPDATE traffic_history SET timestamp_utc=%s, average_congestion=%s, congestion_level=%s WHERE id=%s",
+                                   (utc_stamp, score, level, row["id"]))
+                    db.execute("INSERT INTO history_migrations(migration_id) VALUES ('utc-and-congestion-v1') ON CONFLICT DO NOTHING")
+                return
             db.execute("""
                 CREATE TABLE IF NOT EXISTS traffic_history (
                     id INTEGER PRIMARY KEY,
@@ -104,18 +156,24 @@ class TrafficHistory:
         with self.connect() as db:
             inserted = 0
             for row in rows:
+                placeholder = "%s" if self.database_url else "?"
                 prior = db.execute(
-                    """SELECT throughput FROM traffic_history
-                       WHERE session_id=? AND junction_id=? ORDER BY simulation_second DESC LIMIT 1""",
+                    f"""SELECT throughput FROM traffic_history
+                       WHERE session_id={placeholder} AND junction_id={placeholder} ORDER BY simulation_second DESC LIMIT 1""",
                     (session_id, row[3]),
                 ).fetchone()
                 vehicle_count = max(0, row[6] - (int(prior["throughput"]) if prior else 0))
                 result = db.execute(
-                    """INSERT OR IGNORE INTO traffic_history (
+                    ("""INSERT INTO traffic_history (
                         timestamp_utc, session_id, simulation_second, junction_id, junction_name,
                         vehicle_count, throughput, average_waiting_time, average_queue_length,
                         average_congestion, congestion_level, signal_phase
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT DO NOTHING"""
+                     if self.database_url else """INSERT OR IGNORE INTO traffic_history (
+                        timestamp_utc, session_id, simulation_second, junction_id, junction_name,
+                        vehicle_count, throughput, average_waiting_time, average_queue_length,
+                        average_congestion, congestion_level, signal_phase
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"""),
                     (*row[:5], vehicle_count, *row[6:]),
                 )
                 inserted += result.rowcount
@@ -144,15 +202,17 @@ class TrafficHistory:
 
     def records(self, start=None, end=None, junction_id=None, session_id=None, limit=100000):
         lower, upper = self._bounds(start, end)
-        query = "SELECT * FROM traffic_history WHERE timestamp_utc >= ? AND timestamp_utc <= ?"
+        placeholder = "%s" if self.database_url else "?"
+        query = f"SELECT * FROM traffic_history WHERE timestamp_utc >= {placeholder} AND timestamp_utc <= {placeholder}"
         args: list[object] = [lower, upper]
+        placeholder = "%s" if self.database_url else "?"
         if junction_id is not None:
-            query += " AND junction_id = ?"
+            query += f" AND junction_id = {placeholder}"
             args.append(junction_id)
         if session_id:
-            query += " AND session_id = ?"
+            query += f" AND session_id = {placeholder}"
             args.append(session_id)
-        query += " ORDER BY timestamp_utc, junction_id LIMIT ?"
+        query += f" ORDER BY timestamp_utc, junction_id LIMIT {placeholder}"
         args.append(limit)
         with self.connect() as db:
             return [dict(row) for row in db.execute(query, args).fetchall()]

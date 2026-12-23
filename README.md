@@ -113,9 +113,11 @@ collected every 60 simulation seconds by default. Set
 `SIGNALX_HISTORY_INTERVAL_SECONDS` before starting the backend to change the
 interval. Paused simulations do not create repeated samples.
 
-The backend writes UTC timestamped, per-junction snapshots to
-`datasets/signalx-history.sqlite3` using Python's built-in SQLite support.
-The file persists across restarts and simulation resets. A new session ID is
+The backend writes UTC timestamped, per-junction snapshots to PostgreSQL when
+`DATABASE_URL` is configured, or to `datasets/signalx-history.sqlite3` with
+SQLite for local development. The PostgreSQL schema is initialized safely at
+startup and uses an idempotent unique key for each session/sample/junction.
+A new session ID is
 created for each reset, scenario run, or backend process. A unique
 session/simulation-second/junction key prevents duplicates, and indexes cover
 timestamps, junctions, and sessions. A background worker handles database
@@ -140,10 +142,11 @@ the preceding seven days, and ranges are limited to 31 days.
 | `GET /api/history/records` | `junction_id`, `limit` | Stored snapshot rows |
 | `GET /api/history/sessions` | — | Recorded session IDs and date bounds |
 
-SQLite suits local and single-instance demonstrations. For multiple backend
-workers or sustained higher write volume, migrate the repository layer to
-PostgreSQL and use a shared connection pool before scaling out. This project
-does not configure PostgreSQL.
+PostgreSQL is recommended for production because Render's ordinary service
+filesystem is ephemeral. Create a managed PostgreSQL database and set its
+internal connection URL as `DATABASE_URL` on the Render backend. Keep the
+SQLite default for local development. Existing SQLite history is not copied
+automatically; export/import it separately if it must be retained.
 
 ## Local Android phone preview
 
@@ -208,15 +211,12 @@ instances. A single-instance Render web service is a suitable initial host:
 | Build command | `pip install -r backend/requirements.txt` |
 | Start command | `uvicorn backend.main:app --host 0.0.0.0 --port $PORT` |
 | Health check path | `/api/state` |
-| Persistent disk mount | `/var/data` (for durable SQLite history) |
-| `SIGNALX_HISTORY_DB` | `/var/data/signalx-history.sqlite3` |
+| `DATABASE_URL` | Render PostgreSQL internal connection URL (required for durable production history) |
 | `SIGNALX_CORS_ORIGINS` | exact Vercel HTTPS origin, comma-separated with any custom domain |
 
-Render persistent disks require a paid service. Keep one backend instance while
-using SQLite; before scaling to multiple instances, migrate history storage to
-a shared database such as PostgreSQL. Do not rely on an ephemeral filesystem
-for history you need to retain. Set `SIGNALX_HISTORY_INTERVAL_SECONDS=60` (or
-another suitable sampling interval) to control history write frequency.
+Set `SIGNALX_HISTORY_INTERVAL_SECONDS=60` (or another suitable sampling
+interval) to control history write frequency. The history routes and response
+formats remain the same for either database backend.
 
 The Vercel environment variables are:
 
