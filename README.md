@@ -208,7 +208,7 @@ instances. A single-instance Render web service is a suitable initial host:
 | Setting | Value |
 | --- | --- |
 | Root directory | repository root (`.`) |
-| Build command | `pip install -r backend/requirements.txt` |
+| Build command | `pip install -r backend/requirements.txt` (installs SUMO, TraCI, and sumolib) |
 | Start command | `uvicorn backend.main:app --host 0.0.0.0 --port $PORT` |
 | Health check path | `/api/state` |
 | `DATABASE_URL` | Render PostgreSQL internal connection URL (required for durable production history) |
@@ -216,7 +216,9 @@ instances. A single-instance Render web service is a suitable initial host:
 
 Set `SIGNALX_HISTORY_INTERVAL_SECONDS=60` (or another suitable sampling
 interval) to control history write frequency. The history routes and response
-formats remain the same for either database backend.
+formats remain the same for either database backend. The SUMO wheel includes
+the Linux simulation binaries, so `/api/sumo/start` can start the paired
+simulation on Render instead of returning the missing-binary fallback.
 
 The Vercel environment variables are:
 
