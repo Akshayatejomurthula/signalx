@@ -1,4 +1,4 @@
-import {apiUrl, socketUrl} from './connections'
+import {apiFetch, apiUrl, socketUrl} from './connections'
 import React, {useEffect, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Activity, ArrowDownToLine, ArrowRight, BarChart3, CarFront, CircleGauge, GitBranch, Layers, Pause, Play, RotateCcw, Settings2, Timer, Zap, FlaskConical, Siren, Map, Sparkles, Radio, TriangleAlert, MapPin, Palette, Menu, X, CalendarClock} from 'lucide-react'
@@ -70,6 +70,9 @@ function App(){
   const [menuOpen,setMenuOpen] = useState(false)
   useEffect(()=>{ try { localStorage.setItem('smartflow-palette',palette) } catch {} },[palette])
   const [data,setData] = useState(null), [connected,setConnected] = useState(false)
+  const [connectionStatus,setConnectionStatus] = useState('connecting')
+  const [controlPending,setControlPending] = useState(false)
+  const controlLock=useRef(false)
   const [mode,setMode] = useState('smart'), [selected,setSelected] = useState(0)
   const [error,setError] = useState(''), [tab,setTab] = useState('Overview')
   const [laneDirection,setLaneDirection] = useState('N')
@@ -81,20 +84,22 @@ function App(){
     window.scrollTo({top:0,behavior:'instant'})
   }
   useEffect(()=>{
-    let socket, timer, live=true, delay=1000
+    let socket, timer, live=true, delay=1000, connectedOnce=false
     function disconnected(){
       if(!live)return
       setConnected(false)
       setData(null)
+      setConnectionStatus(connectedOnce?'reconnecting':'disconnected')
       clearTimeout(timer)
       timer=setTimeout(connect,delay)
       delay=Math.min(delay*2,15000)
     }
     function connect(){
       if(!live||socket?.readyState===WebSocket.OPEN||socket?.readyState===WebSocket.CONNECTING)return
+      setConnectionStatus(connectedOnce?'reconnecting':'connecting')
       try{
         socket=new WebSocket(socketUrl())
-        socket.onmessage=e=>{try {setData(JSON.parse(e.data));setConnected(true);delay=1000} catch {setError('Invalid simulation update received.')}}
+        socket.onmessage=e=>{try {setData(JSON.parse(e.data));setConnected(true);setConnectionStatus('connected');connectedOnce=true;delay=1000} catch {setError('Invalid simulation update received.')}}
         socket.onclose=disconnected
         socket.onerror=()=>socket.close()
       }catch{disconnected()}
@@ -103,11 +108,14 @@ function App(){
     return ()=>{live=false;clearTimeout(timer);if(socket){socket.onclose=null;socket.onerror=null;socket.close()}}
   },[])
   async function control(action,value=1,extra={}){
+    if(controlLock.current)return
+    controlLock.current=true
+    setControlPending(true)
     try{
-      const r=await fetch(apiUrl('/api/control'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,value,...extra})})
+      const r=await apiFetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,value,...extra})})
       if(!r.ok) {const body=await r.json().catch(()=>({}));throw Error(typeof body.detail==='string'?body.detail:'Control request failed')}
       setData(await r.json());setError('')
-    }catch(e){setError(e.message)}
+    }catch(e){setError(e.message)}finally{controlLock.current=false;setControlPending(false)}
   }
   const sim=data?.[mode], node=sim?.nodes[selected], smart=data?.smart?.metrics || {}, fixed=data?.fixed?.metrics || {}
   const queueChange=Number(data?.reduction)||0
@@ -122,14 +130,14 @@ function App(){
       <nav className="side-nav" aria-label="Command center">{navigation.map(([group,items])=><React.Fragment key={group}>
         <div className="side-label">{group}</div>{items.map(([key,label,Icon])=><button key={key} aria-current={tab===key?'page':undefined} aria-label={label} title={label} className={'nav '+(tab===key?'active':'')} onClick={()=>navigate(key)}><Icon size={17}/><span>{label}</span></button>)}
       </React.Fragment>)}</nav>
-      <div className="side-bottom"><div className="side-label">SYSTEM STATUS</div><div className="status"><i className={connected?'dot':'dot off'}/>{connected?'Engine online':'Connecting'}</div><small>Simulation environment</small></div>
+      <div className="side-bottom"><div className="side-label">SYSTEM STATUS</div><div className="status"><i className={connected?'dot':'dot off'}/>{connectionStatus==='connected'?'Engine online':connectionStatus==='connecting'?'Connecting':connectionStatus==='reconnecting'?'Reconnecting':'Disconnected'}</div><small>Simulation environment</small></div>
     </aside>
     <main className={tab==='Overview'?'overview-page':undefined}>
       <header><div><div className="eyebrow"><span className="blue-line"/> {pageInfo[tab][1]}</div><h1>{pageInfo[tab][0]}</h1><p>{pageInfo[tab][2]}</p></div>
-        <div className="header-actions"><label className="palette-select"><Palette size={16}/><span>Palette</span><select aria-label="Color palette" value={palette} onChange={e=>setPalette(e.target.value)}>{Object.entries(palettes).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><span className="live"><i className={connected?'dot':'dot off'}/>{connected?(data?.paused?'SIMULATION PAUSED':'LIVE SIMULATION'):'DISCONNECTED'}</span><button className="iconbtn" disabled={!connected} aria-label="Reset simulation" title="Reset simulation" onClick={()=>control('reset',data?.seed??42)}><RotateCcw size={18}/></button><button className="primary" disabled={!connected} onClick={()=>control(data?.paused?'resume':'pause')}>{data?.paused?<Play size={17}/>:<Pause size={17}/>} {data?.paused?'Resume':'Pause'}</button></div>
+        <div className="header-actions"><label className="palette-select"><Palette size={16}/><span>Palette</span><select aria-label="Color palette" value={palette} onChange={e=>setPalette(e.target.value)}>{Object.entries(palettes).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><span className="live"><i className={connected?'dot':'dot off'}/>{connected?(data?.paused?'SIMULATION PAUSED':'LIVE SIMULATION'):connectionStatus.toUpperCase()}</span><button className="iconbtn" disabled={!connected||controlPending} aria-label="Reset simulation" title="Reset simulation" onClick={()=>control('reset',data?.seed??42)}><RotateCcw size={18}/></button><button className="primary" disabled={!connected||controlPending} onClick={()=>control(data?.paused?'resume':'pause')}>{data?.paused?<Play size={17}/>:<Pause size={17}/>} {data?.paused?'Resume':'Pause'}</button></div>
       </header>
       {(error||data?.runtimeError)&&<p role="alert">{error||data.runtimeError}</p>}
-      {!connected&&<p className="connection-notice" role="status">Live simulation disconnected. Reconnecting to the server. Traffic data will appear when the connection returns.</p>}
+      {!connected&&<p className="connection-notice" role="status">{connectionStatus==='connecting'?'Connecting to the traffic server…':connectionStatus==='reconnecting'?'Connection lost. Reconnecting to the traffic server…':'Traffic server is disconnected. Check the Render service and its CORS setting; SignalX will retry automatically.'} Traffic data appears when the connection is restored.</p>}
       {connected&&<>
       {(tab==='Overview'||tab==='Live'||tab==='Signals')&&<>
       {tab==='Overview'&&<section className="overview-summary" aria-label="Traffic summary">

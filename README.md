@@ -9,7 +9,7 @@ Install Python 3.12 and Node.js 20 or newer. From the project directory in Power
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
-.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8001
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
 In a second PowerShell window
@@ -20,7 +20,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. API docs are at http://127.0.0.1:8001/docs. Vite proxies API and WebSocket requests.
+Open http://localhost:5173. API docs are at http://127.0.0.1:8000/docs. Vite proxies API and WebSocket requests.
 
 ## OpenStreetMap, SUMO and Leaflet
 
@@ -151,7 +151,7 @@ From the project folder, start FastAPI in one PowerShell window:
 
 ```powershell
 $env:SIGNALX_HISTORY_INTERVAL_SECONDS = "60"
-.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8001
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
 In another PowerShell window, start the production preview and its same-origin
@@ -159,7 +159,7 @@ API/WebSocket proxy:
 
 ```powershell
 Set-Location frontend
-$env:VITE_DEV_PROXY_TARGET = "http://127.0.0.1:8001"
+$env:VITE_DEV_PROXY_TARGET = "http://127.0.0.1:8000"
 npm run build
 npm run preview -- --host 0.0.0.0 --port 4173
 ```
@@ -179,15 +179,55 @@ after the test. This command does not deploy SignalX permanently.
 
 ## HTTPS deployment
 
-Build the frontend with same-origin API paths, and serve `frontend/dist`
-through an HTTPS capable static web host or reverse proxy. Keep FastAPI on a
-private backend address and proxy `/api/*` and `/ws` to it. Same-origin
-proxying lets the frontend choose `wss:` automatically on HTTPS. If API and
-frontend use separate HTTPS hosts, build with `VITE_API_BASE_URL` set to the
-backend origin and `VITE_WS_URL` set to its `wss://.../ws` endpoint. Set
-`SIGNALX_CORS_ORIGINS` on the backend to a comma-separated list of the exact
-frontend origins. Do not put credentials in `VITE_*` variables because they
-are included in the browser bundle. The project has not been deployed.
+### Vercel frontend
+
+The existing frontend can be deployed as a static Vite site. Import this
+repository in Vercel and set **Root Directory** to `frontend`, **Framework
+Preset** to Vite, **Install Command** to `npm install`, **Build Command** to
+`npm run build`, and **Output Directory** to `dist`. No `vercel.json` is
+needed: the app uses in-page navigation rather than URL-based routes, and
+Vercel's Vite preset serves the built static files and PWA assets. Set
+`VITE_API_BASE_URL` to the backend's HTTPS origin and
+`VITE_WS_BASE_URL` to its full `wss://.../ws` URL in the Vercel project
+environment settings, then redeploy. `VITE_*` values are public in the
+browser bundle; never put credentials or private keys there.
+
+### FastAPI backend
+
+Keep the Python backend on a persistent web service. It owns the continuously
+running simulation clock, shared in-memory state, WebSocket stream, and SQLite
+history writer. A serverless function's per-request lifecycle and potentially
+separate instances do not provide the single continuously running process this
+design expects. Vercel documents WebSocket support for Functions, but that
+does not make the process-local simulator or SQLite file shared across
+instances. A single-instance Render web service is a suitable initial host:
+
+| Setting | Value |
+| --- | --- |
+| Root directory | repository root (`.`) |
+| Build command | `pip install -r backend/requirements.txt` |
+| Start command | `uvicorn backend.main:app --host 0.0.0.0 --port $PORT` |
+| Health check path | `/api/state` |
+| Persistent disk mount | `/var/data` (for durable SQLite history) |
+| `SIGNALX_HISTORY_DB` | `/var/data/signalx-history.sqlite3` |
+| `SIGNALX_CORS_ORIGINS` | exact Vercel HTTPS origin, comma-separated with any custom domain |
+
+Render persistent disks require a paid service. Keep one backend instance while
+using SQLite; before scaling to multiple instances, migrate history storage to
+a shared database such as PostgreSQL. Do not rely on an ephemeral filesystem
+for history you need to retain. Set `SIGNALX_HISTORY_INTERVAL_SECONDS=60` (or
+another suitable sampling interval) to control history write frequency.
+
+The Vercel environment variables are:
+
+```text
+VITE_API_BASE_URL=https://<your-backend-service>.onrender.com
+VITE_WS_BASE_URL=wss://<your-backend-service>.onrender.com/ws
+```
+
+Local development still uses Vite's `/api` and `/ws` proxy, configured by
+`VITE_DEV_PROXY_TARGET` (default `http://127.0.0.1:8000`). The deployed frontend
+must use the public backend URL instead. The project has not been deployed.
 
 ## Verification
 

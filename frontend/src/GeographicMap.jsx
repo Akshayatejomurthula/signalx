@@ -1,4 +1,4 @@
-import {apiUrl} from './connections'
+import {apiFetch, apiUrl} from './connections'
 import React, {useEffect, useRef, useState} from 'react'
 import * as maplibregl from 'maplibre-gl'
 import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
@@ -307,7 +307,7 @@ export default function GeographicMap({nodes,transit,cityTraffic,time,fraction,h
       if(!alive)return
       setReady(true);setNotice('')
       try{
-        const response=await fetch(apiUrl('/api/city/corridors'))
+        const response=await apiFetch('/api/city/corridors')
         if(!response.ok)throw Error()
         const corridors=await response.json()
         if(!alive)return
@@ -512,7 +512,7 @@ export default function GeographicMap({nodes,transit,cityTraffic,time,fraction,h
     if(query.trim().length<2)return
     setSearching(true);setResults([]);setNotice('')
     try{
-      const r=await fetch(apiUrl('/api/map/search?q=')+encodeURIComponent(query.trim()+' Visakhapatnam'))
+      const r=await apiFetch('/api/map/search?q='+encodeURIComponent(query.trim()+' Visakhapatnam'))
       if(!r.ok)throw Error()
       const places=await r.json()
       setResults(places)

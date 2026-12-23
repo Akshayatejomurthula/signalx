@@ -1,7 +1,7 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react'
 import {Activity, BarChart3, CalendarClock, CarFront, Clock3, Gauge} from 'lucide-react'
 import {ResponsiveContainer, AreaChart, Area, BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, Legend} from 'recharts'
-import {apiUrl} from './connections'
+import {apiFetch} from './connections'
 
 const DAY=24*60*60*1000
 const blank={summary:{total_vehicles_recorded:0,average_waiting_time:null,average_queue_length:null,average_congestion:null,busiest_day:null,record_count:0},daily:[],hourly:[],junctions:[],records:[],last_updated:null}
@@ -9,7 +9,7 @@ const dateText=value=>value?new Date(value).toLocaleString():'—'
 const number=value=>value==null?'—':Number(value).toLocaleString(undefined,{maximumFractionDigits:1})
 
 async function load(path,query){
-  const response=await fetch(apiUrl(path+'?'+query))
+  const response=await apiFetch(path+'?'+query)
   const body=await response.json().catch(()=>null)
   if(!response.ok)throw new Error(body?.detail||'Traffic history could not be loaded.')
   return body

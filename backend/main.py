@@ -99,11 +99,22 @@ async def lifespan(app):
 
 app = FastAPI(title="SmartFlow AI", lifespan=lifespan)
 app.include_router(map_router)
-cors_origins = [origin.strip() for origin in os.getenv(
-    "SIGNALX_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+default_cors_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://signalx-blond.vercel.app",
+]
+configured_cors_origins = [origin.strip() for origin in os.getenv(
+    "SIGNALX_CORS_ORIGINS", ""
 ).split(",") if origin.strip()]
-app.add_middleware(CORSMiddleware, allow_origins=cors_origins,
-                   allow_methods=["GET", "POST"], allow_headers=["*"])
+cors_origins = list(dict.fromkeys(default_cors_origins + configured_cors_origins))
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+    allow_credentials=False,
+)
 
 
 class Control(BaseModel):
@@ -230,7 +241,6 @@ async def control(command: Control):
         simulation.apply_scenario(command.scenario)
     elif command.action == "ambulance":
         if simulation.lanes[command.intersection][command.direction] == 0:
-            from fastapi import HTTPException
             raise HTTPException(status_code=409, detail="Open a lane before introducing an ambulance.")
         simulation.inject(command.intersection, command.direction)
     elif command.action == "pause":

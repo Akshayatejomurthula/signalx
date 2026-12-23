@@ -1,4 +1,4 @@
-import {apiUrl} from './connections'
+import {apiFetch, apiUrl} from './connections'
 import React, {useEffect, useRef, useState} from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -37,12 +37,12 @@ export default function CityMapLeaflet({cityTraffic,time=0,fraction=0,heat=true,
     if(replay)return
     let live=true
     setStatus('Starting SUMO…')
-    fetch(apiUrl('/api/sumo/start'),{method:'POST'}).then(async r=>{
+    apiFetch('/api/sumo/start',{method:'POST'}).then(async r=>{
       const body=await r.json()
       if(!r.ok)throw Error(body.detail||'SUMO unavailable')
       if(!live)return
       setSumo(body);setStatus('SUMO · TraCI connected')
-      const nr=await fetch(apiUrl('/api/sumo/network'))
+      const nr=await apiFetch('/api/sumo/network')
       if(nr.ok&&live)setNetwork(await nr.json())
     }).catch(e=>{if(live){setSumo(null);setNetwork(null);setStatus('Python fallback · '+e.message)}})
     return ()=>{live=false}
@@ -51,7 +51,7 @@ export default function CityMapLeaflet({cityTraffic,time=0,fraction=0,heat=true,
   useEffect(()=>{
     if(replay||!sumo?.running)return
     let live=true
-    fetch(apiUrl('/api/sumo/state')).then(r=>r.json()).then(s=>{
+    apiFetch('/api/sumo/state').then(r=>r.json()).then(s=>{
       if(!live)return
       if(s.running)setSumo(s)
       else{setSumo(null);setNetwork(null);setStatus('Python fallback · '+(s.error||'SUMO stopped'))}
@@ -147,7 +147,7 @@ export default function CityMapLeaflet({cityTraffic,time=0,fraction=0,heat=true,
       show(network.features.map(f=>({...f,properties:{...f.properties,name:'SUMO edge '+f.properties.id,
         ...edges[f.properties.id]}})))
     }else{
-      fetch(apiUrl('/api/city/corridors')).then(r=>r.json()).then(g=>show(g.features.map(f=>{
+      apiFetch('/api/city/corridors').then(r=>r.json()).then(g=>show(g.features.map(f=>{
         const p=f.properties, region=cityTraffic?.[p.area], segment=region?.segments?.[String(p.segment)]||region
         return {...f,properties:{...p,name:p.area,level:segment?.level,queue:segment?.queue}}
       }))).catch(()=>{})

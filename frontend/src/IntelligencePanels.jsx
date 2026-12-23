@@ -1,8 +1,8 @@
-import {apiUrl} from './connections'
+import {apiFetch} from './connections'
 import React, {useEffect, useState} from 'react'
 
 async function request(path, body) {
-  const response=await fetch(apiUrl(path), body===undefined?undefined:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+  const response=await apiFetch(path, body===undefined?undefined:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
   const result=await response.json().catch(()=>null)
   if(!response.ok) throw Error(typeof result?.detail==='string'?result.detail:'Request failed. Check the inputs and try again.')
   return result
